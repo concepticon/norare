@@ -24,8 +24,6 @@ pip freeze > requirements.txt
 
 Store a db dump:
 ```shell
-pg_dump -xO norare > norare.sql
-zip norare.sql.zip norare.sql
-rm norare.sql
+pg_dump -xO --compress gzip:9 norare > norare.sql.gz
 ```
 

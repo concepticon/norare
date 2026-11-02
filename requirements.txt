@@ -50,7 +50,7 @@ mock==5.2.0
 multipledispatch==1.0.0
 nameparser==2.8.0
 newick==1.11.0
--e git+https://github.com/concepticon/norare@b5a1544a163f60e3b86eb94ff4cfb52f44bceb5f#egg=norare
+-e git+https://github.com/concepticon/norare@f4d0fdd94d6877c0090507972bc0d3e8df62a053#egg=norare
 numpy==2.5.4
 outcome==1.3.0.post0
 packaging==26.3
@@ -58,7 +58,7 @@ PasteDeploy==3.1.0
 pillow==13.0.0
 plaster==1.1.2
 plaster-pastedeploy==1.0.1
-platformdirs==4.14.0
+platformdirs==4.14.3
 pluggy==1.7.0
 prettytable==3.18.0
 psycopg2==2.9.13
@@ -79,7 +79,7 @@ pytest==9.2.0
 pytest-clld==1.3.0
 pytest-cov==7.1.0
 pytest-mock==3.17.0
-python-dateutil==3.0.0
+python-dateutil==4.0.0
 python-frontmatter==1.3.0
 PyYAML==6.0.3
 RapidFuzz==3.14.6
@@ -108,7 +108,7 @@ toytree==2.0.5
 tqdm==4.70.1
 transaction==5.1
 translationstring==1.4
-trio==0.34.0
+trio==0.35.0
 trio-websocket==0.12.2
 typing_extensions==4.16.0
 tzdata==2026.6
