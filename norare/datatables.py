@@ -45,7 +45,10 @@ class ValueCol(Col):
         if self.csvw and self.csvw.valueUrl:
             return HTML.a(item.name, href=self.csvw.valueUrl.expand(Value=item.name))
         if self.csvw and self.csvw.datatype.base == 'json':
-            return HTML.pre(json.dumps(json.loads(item.name), indent=2))
+            try:
+                return HTML.pre(json.dumps(json.loads(item.name), indent=2))
+            except:
+                return HTML.pre(item.name)
         return item.name
 
 
@@ -195,13 +198,11 @@ class Words(Values):
 
 
 class Varieties(Languages):
-    def base_query(self, query):
-        return query.options(joinedload(common.Language.variables))
-
     def col_defs(self):
-        return super().col_defs() + [
-            Col('')
-        ]
+        cols = super().col_defs()
+        return cols[:2] + [
+            Col(self, 'variables', model_col=models.Variety.count_variables)
+        ] + cols[2:]
 
 
 def includeme(config):
@@ -210,3 +211,4 @@ def includeme(config):
     config.register_datatable('parameters', Conceptsets)
     config.register_datatable('unitparameters', Variables)
     config.register_datatable('values', Words)
+    config.register_datatable('languages', Varieties)
