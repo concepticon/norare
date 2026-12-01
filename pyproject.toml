@@ -27,6 +27,7 @@ classifiers = [
 dependencies = [
     "clld>=13.0",
     "clldmpg>=4.5",
+    "clld-markdown-plugin",
     "csvw",
     "sqlalchemy",
     "psycopg",
