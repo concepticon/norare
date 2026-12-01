@@ -59,8 +59,10 @@ def main(args):
     )
 
     def add_contributor(author):
+        if author.endswith(','):
+            author = author[-1:].strip()
         if ',' in author:
-            assert author.count(',') == 1
+            assert author.count(',') == 1, author
             last, first = [s.strip() for s in author.split(',')]
         else:
             comps = [s.strip() for s in author.split()]
@@ -69,16 +71,11 @@ def main(args):
         aid = slug(last + first)
         contributor = data['Contributor'].get(aid)
         if not contributor:
-            contributor = data.add(
-                common.Contributor,
-                aid,
-                id=aid,
-                name='{} {}'.format(first, last)
-            )
+            contributor = data.add(common.Contributor, aid, id=aid, name=f'{first} {last}')
         return contributor
 
     for i, a in enumerate(load(args.cldf.directory.parent / '.zenodo.json')['creators'], start=1):
-        common.Editor(dataset=ds, contributor=add_contributor(a['name']), ord=i)
+        DBSession.add(common.Editor(dataset=ds, contributor=add_contributor(a['name']), ord=i))
 
     def fname_to_component(ml):
         if ml.is_cldf_link:
@@ -119,8 +116,6 @@ def main(args):
             latitude=lang['latitude'],
             longitude=lang['longitude'],
         )
-
-    refs = collections.defaultdict(list)
 
     for param in args.cldf.iter_rows('ParameterTable', 'id', 'name'):
         data.add(
@@ -166,8 +161,8 @@ def main(args):
             for i, opt in enumerate(opts, start=1):
                 data.add(
                     common.UnitDomainElement,
-                    '{}-{}'.format(v.id, i),
-                    id='{}-{}'.format(v.id, i),
+                    f'{v.id}-{i}',
+                    id=f'{v.id}-{i}',
                     name=opt,
                     unitparameter_pk=v.pk,
                     ord=i
@@ -185,9 +180,6 @@ def main(args):
                 parameter=data['Conceptset'][form['parameterReference']],
                 contribution=data['NorareDataset'][form['contributionReference']],
             )
-        #for ref in form.get('source', []):
-        #    sid, pages = Sources.parse(ref)
-        #    refs[(vsid, sid)].append(pages)
         word = data.add(
             common.Unit,
             form['id'],
@@ -218,18 +210,8 @@ def main(args):
             unit=data['Unit'][v['Unit_ID']],
             unitparameter=variable,
             number=n if col.datatype.base not in ['string', 'boolean', 'json'] else None,
-            #contribution=,
         )
         DBSession.add(uv)
-
-
-    #for (vsid, sid), pages in refs.items():
-    #    DBSession.add(common.ValueSetReference(
-    #        valueset=data['ValueSet'][vsid],
-    #        source=data['Source'][sid],
-    #        description='; '.join(nfilter(pages))
-    #    ))
-
 
 
 def prime_cache(args):
