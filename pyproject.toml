@@ -27,6 +27,7 @@ classifiers = [
 dependencies = [
     "clld>=13.0",
     "clldmpg>=4.5",
+    "csvw",
     "sqlalchemy",
     "psycopg",
 ]
@@ -38,7 +39,6 @@ Homepage = "https://github.com/clld/norare"
 initdb = [
     "clld[initdb]",
     "pycldf",
-    "csvw",
 ]
 dev = [
     "clld[dev]",
