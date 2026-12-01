@@ -8,6 +8,7 @@ from clld.web.datatables.contribution import Contributions
 from clld.web.datatables.parameter import Parameters
 from clld.web.datatables.unitparameter import Unitparameters
 from clld.web.datatables.value import Values
+from clld.web.datatables.language import Languages
 from clld.db.models import common
 from clld.db.util import get_distinct_values
 from clld.web.util.htmllib import HTML
@@ -122,7 +123,7 @@ class Datasets(Contributions):
         ]
 
     def get_options(self):
-        return {'iDisplayLength': 150}
+        return {'iDisplayLength': 200}
 
 
 class Conceptsets(Parameters):
@@ -190,6 +191,16 @@ class Words(Values):
                 sTitle=self.req.translate('Contribution'),
                 model_col=common.Contribution.name,
                 get_object=lambda i: i.valueset.contribution),
+        ]
+
+
+class Varieties(Languages):
+    def base_query(self, query):
+        return query.options(joinedload(common.Language.variables))
+
+    def col_defs(self):
+        return super().col_defs() + [
+            Col('')
         ]
 
 

@@ -82,9 +82,9 @@ class Variable(CustomModelMixin, common.UnitParameter):
     def format_datatype(self):
         res = self.datatype.base
         if self.datatype.minimum and self.datatype.maximum:
-            res += ' [{}..{}]'.format(self.datatype.minimum, self.datatype.maximum)
+            res += f' [{self.datatype.minimum}..{self.datatype.maximum}]'
         if self.csvwcolumn.separator:
-            res = '"{}"-separated list of {}'.format(self.csvwcolumn.separator, res)
+            res = f'"{self.csvwcolumn.separator}"-separated list of {res}'
         return res
 
 
@@ -93,3 +93,9 @@ class Norare(CustomModelMixin, common.UnitValue):
     pk = Column(Integer, ForeignKey('unitvalue.pk'), primary_key=True)
     #
     number = Column(Float)
+
+
+@implementer(interfaces.ILanguage)
+class Variety(CustomModelMixin, common.Language):
+    pk = Column(Integer, ForeignKey('language.pk'), primary_key=True)
+    count_variables = Column(Integer)

@@ -1,6 +1,7 @@
 import itertools
 import collections
 
+from sqlalchemy.orm import joinedload
 from pycldf import Dataset
 from clldutils.misc import nfilter, slug, data_url
 from clldutils.jsonlib import load
@@ -12,16 +13,17 @@ from clld.lib import bibtex
 from csvw.metadata import Datatype, Column
 from pycldf.ext.markdown import CLDFMarkdownLink
 
-
 import norare
 from norare import models
+
+GLOSS_LGS = ['english', 'german', 'french', 'spanish', 'chinese', 'russian', 'portuguese']
 
 
 def link_doi(text):
     res, getit = [], False
     for word in text.split():
         if getit:
-            word = '<a href="https://doi.org/{0}">{0}</a>'.format(word)
+            word = f'<a href="https://doi.org/{word}">{word}</a>'
             getit = False
         if word.lower().startswith('doi'):
             getit = True
@@ -79,7 +81,7 @@ def main(args):
 
     def fname_to_component(ml):
         if ml.is_cldf_link:
-            ml.url = "{}#cldf:{}".format(ml.component(cldf=args.cldf), ml.objid)
+            ml.url = f"{ml.component(cldf=args.cldf)}#cldf:{ml.objid}"
         return ml
 
     for rec in bibtex.Database.from_file(args.cldf.bibpath, lowercase=True):
@@ -109,7 +111,7 @@ def main(args):
 
     for lang in args.cldf.iter_rows('LanguageTable', 'id', 'glottocode', 'name', 'latitude', 'longitude'):
         data.add(
-            common.Language,
+            models.Variety,
             lang['id'],
             id=lang['id'],
             name=lang['name'],
@@ -124,13 +126,7 @@ def main(args):
             id=param['id'],
             name='{} [{}]'.format(param['name'], param['id']),
             description=concepticon[param['id']]['Description'],
-            glosses_english = '; '.join(param['glosses'].get('english', [])),
-            glosses_german = '; '.join(param['glosses'].get('german', [])),
-            glosses_french = '; '.join(param['glosses'].get('french', [])),
-            glosses_spanish = '; '.join(param['glosses'].get('spanish', [])),
-            glosses_chinese = '; '.join(param['glosses'].get('chinese', [])),
-            glosses_russian = '; '.join(param['glosses'].get('russian', [])),
-            glosses_portuguese = '; '.join(param['glosses'].get('portuguese', [])),
+            **{f'glosses_{lg}': '; '.join(param['glosses'].get(lg, [])) for lg in GLOSS_LGS}
         )
 
     dtypes = {}
@@ -150,7 +146,7 @@ def main(args):
             result=variable['Result'],
             description=CLDFMarkdownLink.replace(variable['Note'], fname_to_component),
             dataset=data['NorareDataset'][variable['Dataset_ID']],
-            language=data['Language'][variable['Language_ID']],
+            language=data['Variety'][variable['Language_ID']],
             jsondata=variable['Datatype'],
         )
         DBSession.flush()
@@ -161,12 +157,7 @@ def main(args):
             for i, opt in enumerate(opts, start=1):
                 data.add(
                     common.UnitDomainElement,
-                    f'{v.id}-{i}',
-                    id=f'{v.id}-{i}',
-                    name=opt,
-                    unitparameter_pk=v.pk,
-                    ord=i
-                )
+                    f'{v.id}-{i}', id=f'{v.id}-{i}', name=opt, unitparameter_pk=v.pk, ord=i)
 
     for form in args.cldf.iter_rows('FormTable', 'id', 'form', 'languageReference', 'parameterReference', 'contributionReference', 'source'):
         vsid = (form['languageReference'], form['parameterReference'], form['contributionReference'])
@@ -176,7 +167,7 @@ def main(args):
                 common.ValueSet,
                 vsid,
                 id='-'.join(vsid),
-                language=data['Language'][form['languageReference']],
+                language=data['Variety'][form['languageReference']],
                 parameter=data['Conceptset'][form['parameterReference']],
                 contribution=data['NorareDataset'][form['contributionReference']],
             )
@@ -185,14 +176,14 @@ def main(args):
             form['id'],
             id=form['id'],
             name=form['form'],
-            language=data['Language'][form['languageReference']],
+            language=data['Variety'][form['languageReference']],
         )
-        models.Concept(
+        DBSession.add(models.Concept(
             id=form['id'],
             name=form['form'],
             valueset=vs,
             word=word,
-        )
+        ))
 
     for v in args.cldf.iter_rows('norare.csv'):
         variable = data['Variable'][v['Variable_ID']]
@@ -204,9 +195,10 @@ def main(args):
             except:
                 print(v['Value'], v)
                 raise
+        val = col.write(col.read(v['Value']))
         uv = models.Norare(
             id=v['ID'],
-            name=col.write(col.read(v['Value'])),
+            name=val[:1500],  # Full value may be too long for the b-tree index!
             unit=data['Unit'][v['Unit_ID']],
             unitparameter=variable,
             number=n if col.datatype.base not in ['string', 'boolean', 'json'] else None,
@@ -219,3 +211,5 @@ def prime_cache(args):
     This procedure should be separate from the db initialization, because
     it will have to be run periodically whenever data has been updated.
     """
+    for v in DBSession.query(models.Variety).options(joinedload(models.Variety.variables)):
+        v.count_variables = len(v.variables)
